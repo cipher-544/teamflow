@@ -1,11 +1,14 @@
+# Run with:  python -m graph.hybrid
+# HYBRID: order first (every check needs it), then 4 checks in parallel,
+# then reviewer, then verifier.
 from langgraph.graph import StateGraph, START, END
 from schemas import CaseState
 from agents.stubs import (order_analyst, shipping_analyst, policy_checker,
                           inventory_checker, payment_checker,
                           resolution_reviewer, verifier)
 
-WAVE1 = ["shipping_analyst", "policy_checker"]     # can we return it?
-WAVE2 = ["inventory_checker", "payment_checker"]   # how do we fix it?
+CHECKERS = ["shipping_analyst", "policy_checker",
+            "inventory_checker", "payment_checker"]
 
 
 def build_hybrid():
@@ -20,17 +23,14 @@ def build_hybrid():
     g.add_node("verifier", verifier)
 
     g.add_edge(START, "order_analyst")
-    # Order found? Start wave 1. Else go to the reviewer.
+    # Order found? Run all 4 checks at once. Else go to the reviewer.
     g.add_conditional_edges(
         "order_analyst",
-        lambda s: WAVE1 if s.get("order") else "resolution_reviewer",
-        WAVE1 + ["resolution_reviewer"],
+        lambda s: CHECKERS if s.get("order") else "resolution_reviewer",
+        CHECKERS + ["resolution_reviewer"],
     )
-    # Wave 2 starts only after BOTH wave 1 agents finish
-    g.add_edge(WAVE1, "inventory_checker")
-    g.add_edge(WAVE1, "payment_checker")
-    # Reviewer waits for BOTH wave 2 agents
-    g.add_edge(WAVE2, "resolution_reviewer")
+    # Reviewer waits until ALL 4 checks finish
+    g.add_edge(CHECKERS, "resolution_reviewer")
     g.add_edge("resolution_reviewer", "verifier")
     g.add_edge("verifier", END)
 

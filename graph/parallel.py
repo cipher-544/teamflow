@@ -1,11 +1,14 @@
+# Run with:  python -m graph.parallel
+# PARALLEL: all 5 specialists start at once (each must fetch the order
+# itself, so more tool calls), then reviewer, then verifier.
 from langgraph.graph import StateGraph, START, END
 from schemas import CaseState
 from agents.stubs import (order_analyst, shipping_analyst, policy_checker,
                           inventory_checker, payment_checker,
                           resolution_reviewer, verifier)
 
-CHECKERS = ["shipping_analyst", "policy_checker",
-            "inventory_checker", "payment_checker"]
+SPECIALISTS = ["order_analyst", "shipping_analyst", "policy_checker",
+               "inventory_checker", "payment_checker"]
 
 
 def build_parallel():
@@ -19,15 +22,11 @@ def build_parallel():
     g.add_node("resolution_reviewer", resolution_reviewer)
     g.add_node("verifier", verifier)
 
-    g.add_edge(START, "order_analyst")
-    # Order found? Run all 4 checkers at once. Else go to the reviewer.
-    g.add_conditional_edges(
-        "order_analyst",
-        lambda s: CHECKERS if s.get("order") else "resolution_reviewer",
-        CHECKERS + ["resolution_reviewer"],
-    )
-    # Reviewer waits until ALL 4 checkers finish
-    g.add_edge(CHECKERS, "resolution_reviewer")
+    # All 5 start at the same time
+    for name in SPECIALISTS:
+        g.add_edge(START, name)
+    # Reviewer waits until ALL 5 finish
+    g.add_edge(SPECIALISTS, "resolution_reviewer")
     g.add_edge("resolution_reviewer", "verifier")
     g.add_edge("verifier", END)
 
