@@ -1,11 +1,10 @@
 # Run with:  python -m graph.parallel
-# PARALLEL: all 5 specialists start at once (each must fetch the order
-# itself, so more tool calls), then reviewer, then verifier.
 from langgraph.graph import StateGraph, START, END
 from schemas import CaseState
 from agents.stubs import (order_analyst, shipping_analyst, policy_checker,
                           inventory_checker, payment_checker,
                           resolution_reviewer, verifier)
+from graph.verify_loop import add_verify_loop
 
 SPECIALISTS = ["order_analyst", "shipping_analyst", "policy_checker",
                "inventory_checker", "payment_checker"]
@@ -22,13 +21,11 @@ def build_parallel():
     g.add_node("resolution_reviewer", resolution_reviewer)
     g.add_node("verifier", verifier)
 
-    # All 5 start at the same time
     for name in SPECIALISTS:
         g.add_edge(START, name)
-    # Reviewer waits until ALL 5 finish
     g.add_edge(SPECIALISTS, "resolution_reviewer")
     g.add_edge("resolution_reviewer", "verifier")
-    g.add_edge("verifier", END)
+    add_verify_loop(g)
 
     return g.compile()
 
@@ -36,13 +33,9 @@ def build_parallel():
 if __name__ == "__main__":
     app = build_parallel()
     result = app.invoke({
-        "case_id": "C01",
-        "complaint": "My headphones arrived broken",
-        "order_id": "ORD1",
-        "outputs": [], "tool_calls": [], "errors": [],
+        "case_id": "C01", "complaint": "My headphones arrived broken",
+        "order_id": "ORD1", "outputs": [], "tool_calls": [], "errors": [],
         "mode": "parallel",
     })
     print(result["recommendation"])
-    for o in result["outputs"]:
-        print("-", o.agent, ":", o.finding)
     print("verified:", result["verified"])

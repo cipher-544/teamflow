@@ -28,15 +28,27 @@ payment_checker = _check("payment_checker", "Paid once, no duplicate")
 
 
 def resolution_reviewer(state):
-    if not state.get("order"):
+    # 2nd try after the verifier rejected -> hand to a human
+    if "verify_failed" in state.get("errors", []):
+        rec = Recommendation(decision="escalate",
+                             reason="Verifier rejected the first decision",
+                             evidence_refs=[], unresolved=["verifier_rejected"])
+    elif not state.get("order"):
         rec = Recommendation(decision="ask_info", reason="Order ID missing",
-                             unresolved=["order_id"])
+                             evidence_refs=[], unresolved=["order_id"])
     else:
         rec = Recommendation(decision="replace",
                              reason="Damaged item, in window, in stock",
-                             evidence_refs=[o.agent for o in state["outputs"]])
+                             evidence_refs=[o.agent for o in state["outputs"]],
+                             unresolved=[])
     return {"recommendation": rec}
 
 
 def verifier(state):
-    return {"verified": state.get("recommendation") is not None}
+    rec = state.get("recommendation")
+    if rec is None:
+        return {"verified": False, "errors": ["verify_failed"]}
+    # Money/replacement decisions must be backed by evidence
+    if rec.decision in ("refund", "partial_refund", "replace") and not rec.evidence_refs:
+        return {"verified": False, "errors": ["verify_failed"]}
+    return {"verified": True}
