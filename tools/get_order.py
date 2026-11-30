@@ -1,19 +1,11 @@
-import json
-from pathlib import Path
+from tools._data import load_json, ok, err
+from tools.faults import faultable
 
-DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "orders.json"
-
-with open(DATA_FILE, encoding="utf-8") as f:
-    ORDERS = json.load(f)
+ORDERS = load_json("orders.json")
 
 
+@faultable("get_order")
 def get_order(order_id: str) -> dict:
     if order_id not in ORDERS:
-        return {
-            "ok": False,
-            "error": {
-                "type": "not_found",
-                "message": f"Order {order_id} not found",
-            },
-        }
-    return {"ok": True, "data": ORDERS[order_id]}
+        return err("not_found", f"Order {order_id} not found")
+    return ok(ORDERS[order_id])

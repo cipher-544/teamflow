@@ -1,0 +1,7 @@
+{
+  "ORD-1001": {"amount_paid": 2499, "status": "completed", "refund_history": []},
+  "ORD-1002": {"amount_paid": 3999, "status": "completed", "refund_history": []},
+  "ORD-1003": {"amount_paid": 1799, "status": "completed", "refund_history": []},
+  "ORD-1004": {"amount_paid": 5999, "status": "completed", "refund_history": []},
+  "ORD-1005": {"amount_paid": 2999, "status": "completed", "refund_history": []}
+}
