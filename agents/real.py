@@ -152,11 +152,6 @@ def payment_checker(state):
 
 
 def resolution_reviewer(state):
-    # 2nd pass after the verifier said no -> hand to a human
-    if "verify_failed" in state.get("errors", []):
-        return {"recommendation": Recommendation(
-            decision="escalate", reason="Verifier rejected the first decision",
-            unresolved=["verifier_rejected"])}
     if not state.get("order"):
         return {"recommendation": Recommendation(
             decision="ask_info", reason="Order ID missing or order not found",
@@ -178,6 +173,12 @@ def resolution_reviewer(state):
                                  _find(state, "payment_checker")) if x]
     if extra:
         case["complaint"] += "\n(Extra facts: " + "; ".join(extra) + ")"
+    # 2nd try: tell the reviewer why the verifier said no
+    if "verify_failed" in state.get("errors", []):
+        fb = state.get("verifier_feedback") or ["no reason given"]
+        case["complaint"] += ("\n(Your previous decision was rejected by the verifier. "
+                              "Fix these problems, or choose escalate if you cannot: "
+                              + "; ".join(fb) + ")")
 
     rec = m3.resolution_reviewer(case, order_f, ship_f, policy_f)   # LLM call
     rec = apply_conflict_rules(rec, ship_f, tool_errors=state.get("errors"),
@@ -193,10 +194,12 @@ def resolution_reviewer(state):
 def verifier(state):
     rec = state.get("recommendation")
     if rec is None:
-        return {"verified": False, "errors": ["verify_failed"]}
+        return {"verified": False, "errors": ["verify_failed"],
+                "verifier_feedback": ["No recommendation was produced"]}
     # Hard rule first: money or replacement needs evidence
     if rec.decision in ("refund", "partial_refund", "replace") and not rec.evidence_refs:
-        return {"verified": False, "errors": ["verify_failed"]}
+        return {"verified": False, "errors": ["verify_failed"],
+                "verifier_feedback": ["Refund or replacement needs evidence_refs"]}
     # Nothing to check with the LLM for ask_info / escalate
     if rec.decision in ("ask_info", "escalate"):
         return {"verified": True}
@@ -214,7 +217,11 @@ def verifier(state):
                     findings["policy_checker"], m3_rec)       # LLM call
     if v.approved:
         return {"verified": True}
-    return {"verified": False, "errors": ["verify_failed"]}
+    fb = list(v.problems_found)
+    if v.suggested_resolution:
+        fb.append(f"Verifier suggests: {v.suggested_resolution}")
+    return {"verified": False, "errors": ["verify_failed"],
+            "verifier_feedback": fb or ["Verifier rejected without a reason"]}
 
 
 if __name__ == "__main__":
