@@ -1,7 +1,7 @@
 # Run with:  python -m graph.hybrid
 from langgraph.graph import StateGraph, START, END
 from schemas import CaseState
-from agents.stubs import (order_analyst, shipping_analyst, policy_checker,
+from agents.real import (order_analyst, shipping_analyst, policy_checker,
                           inventory_checker, payment_checker,
                           resolution_reviewer, verifier)
 from graph.verify_loop import add_verify_loop

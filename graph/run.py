@@ -1,4 +1,4 @@
-from agents.stubs import (order_analyst, shipping_analyst, policy_checker,
+from agents.real import (order_analyst, shipping_analyst, policy_checker,
                           inventory_checker, payment_checker,
                           resolution_reviewer, verifier)
 from graph.sequential import build_sequential
@@ -7,12 +7,14 @@ from graph.hybrid import build_hybrid
 
 MODES = ["single", "sequential", "parallel", "hybrid"]
 
-# Sample cases until the real dataset (data/) is ready
+# Sample cases using Member 2's data (data/orders.json)
 SAMPLE_CASES = {
     "C01": {"case_id": "C01", "complaint": "My headphones arrived broken",
-            "order_id": "ORD1"},
+            "order_id": "ORD-1001"},
     "C02": {"case_id": "C02", "complaint": "Where is my refund?",
             "order_id": None},
+    "C03": {"case_id": "C03", "complaint": "My backpack never arrived",
+            "order_id": "ORD-1003"},
 }
 
 _GRAPHS = {}  # build each graph only once
