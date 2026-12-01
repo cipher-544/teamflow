@@ -1,3 +1,16 @@
+# secrets
+.env
+
+# virtual environments
+.venv/
+.venv-1/
 venv/
+
+# python junk
+__pycache__/
+*.pyc
+
+# results cache
+eval/cache/venv/
 .env
 __pycache__/
