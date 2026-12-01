@@ -242,6 +242,12 @@ def rule_decision(state, outputs):
             if stock > 0:
                 return "replace", "Eligible under policy and the item is in stock"
             return "refund", "Eligible under policy but the item is out of stock"
+        if reason == "not_received":
+            inv = by.get("inventory_checker")
+            stock = inv.evidence[0].get("units_in_stock", 0) if inv and inv.evidence else 0
+            if stock > 0:
+                return "ship_missing_item", "Order lost or undelivered, in stock to reship"
+            return "refund", "Order lost or undelivered and out of stock"
         if reason == "change_of_mind":
             return "refund", "Change-of-mind return is within the allowed window"
     return None
