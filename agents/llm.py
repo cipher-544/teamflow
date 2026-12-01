@@ -1,17 +1,15 @@
 import os
+import time
 from dotenv import load_dotenv
 
 load_dotenv()
 
 PROVIDER = os.getenv("LLM_PROVIDER", "groq").lower()
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
 
 
-def call_llm(prompt, provider=None):
-    """Send a prompt, return the model's reply as text (JSON)."""
-    provider = (provider or PROVIDER).lower()
-
+def _call_once(prompt, provider):
     if provider == "groq":
         from groq import Groq
         client = Groq()
@@ -34,3 +32,18 @@ def call_llm(prompt, provider=None):
         return r.text.strip()
 
     raise ValueError(f"Unknown provider: {provider}")
+
+
+def call_llm(prompt, provider=None):
+    provider = (provider or PROVIDER).lower()
+    for _ in range(5):
+        try:
+            return _call_once(prompt, provider)
+        except Exception as e:
+            msg = str(e)
+            if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "rate_limit" in msg:
+                print("Rate limit hit, waiting 45 seconds...")
+                time.sleep(45)
+                continue
+            raise
+    raise RuntimeError("Gave up after repeated rate-limit errors")
