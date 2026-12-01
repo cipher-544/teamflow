@@ -2,8 +2,8 @@ from graph.run import run
 
 case = {
     "case_id": "T1",
-    "complaint": "My headphones arrived broken",
-    "order_id": "ORD-1001",
+    "complaint": "My laptop backpack never arrived.",
+    "order_id": "ORD-1003",
     "outputs": [], "tool_calls": [], "errors": [],
 }
 
