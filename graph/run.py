@@ -1,4 +1,4 @@
-from agents.stubs import (order_analyst, shipping_analyst, policy_checker,
+from agents.real import (order_analyst, shipping_analyst, policy_checker,
                           inventory_checker, payment_checker,
                           resolution_reviewer, verifier)
 from graph.sequential import build_sequential
