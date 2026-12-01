@@ -1,0 +1,8 @@
+{
+  "ORD-1001": {"status": "delivered", "carrier": "BlueDart", "delivered_date": "2026-11-26", "last_update": "2026-11-26", "delivery_note": "Signed by customer"},
+  "ORD-1002": {"status": "delivered", "carrier": "Delhivery", "delivered_date": "2026-08-05", "last_update": "2026-08-05", "delivery_note": "Signed by customer"},
+  "ORD-1003": {"status": "lost", "carrier": "BlueDart", "delivered_date": null, "last_update": "2026-11-05", "delivery_note": "No scan since 2026-11-05"},
+  "ORD-1004": {"status": "delivered", "carrier": "Ekart", "delivered_date": "2026-11-20", "last_update": "2026-11-20", "delivery_note": "Signed by customer"},
+  "ORD-1005": {"status": "delivered", "carrier": "Delhivery", "delivered_date": "2026-11-18", "last_update": "2026-11-18", "delivery_note": "Left at door, no signature"},
+  "ORD-1006": {"status": "delivered", "carrier": "Ekart", "delivered_date": "2026-11-10", "last_update": "2026-11-10", "delivery_note": "Signed by customer"}
+}

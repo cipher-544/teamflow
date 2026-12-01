@@ -1,0 +1,7 @@
+{
+  "SKU-HEAD-01": {"units_in_stock": 40, "restock_date": null},
+  "SKU-SHOE-02": {"units_in_stock": 12, "restock_date": null},
+  "SKU-BOOK-03": {"units_in_stock": 25, "restock_date": null},
+  "SKU-WATCH-04": {"units_in_stock": 0, "restock_date": null},
+  "SKU-SPKR-05": {"units_in_stock": 8, "restock_date": null}
+}
