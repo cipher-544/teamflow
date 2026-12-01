@@ -151,11 +151,42 @@ def payment_checker(state):
                         finding=f"Payment: {pay}", evidence=[pay], confidence=0.95)]}
 
 
+def lost_order_rule(state):
+    """Plain rule for a lost parcel (idea from Member 3).
+    Only when the carrier itself says 'lost' AND policy says eligible.
+    'Delivered but customer says missing' (like B05) is NOT handled here,
+    it still goes to the LLM, which should escalate.
+    Returns a Recommendation, or None if the rule does not apply."""
+    if _reason(state.get("complaint")) != "not_received":
+        return None
+    s, p, inv = (_find(state, "shipping_analyst"), _find(state, "policy_checker"),
+                 _find(state, "inventory_checker"))
+    ship = s.evidence[1] if s and len(s.evidence) > 1 else {}
+    if ship.get("status") != "lost":
+        return None
+    if not (p and p.evidence and p.evidence[0].get("decision") == "eligible"):
+        return None
+    stock = inv.evidence[0].get("units_in_stock", 0) if inv and inv.evidence else 0
+    refs = [x.agent for x in state.get("outputs", []) if x.status != "missing"]
+    if stock > 0:
+        return Recommendation(decision="ship_missing_item",
+                              reason="Carrier says the parcel is lost and the item is in stock, so send it again",
+                              evidence_refs=refs)
+    return Recommendation(decision="refund",
+                          reason="Carrier says the parcel is lost and the item is out of stock, so refund",
+                          evidence_refs=refs)
+
+
 def resolution_reviewer(state):
     if not state.get("order"):
         return {"recommendation": Recommendation(
             decision="ask_info", reason="Order ID missing or order not found",
             unresolved=["order_id"])}
+
+    # Clear-cut lost parcel: decide by rule, no LLM call needed
+    rule = lost_order_rule(state)
+    if rule is not None:
+        return {"recommendation": rule}
 
     o, s, p = (_find(state, "order_analyst"), _find(state, "shipping_analyst"),
                _find(state, "policy_checker"))
@@ -197,12 +228,21 @@ def verifier(state):
         return {"verified": False, "errors": ["verify_failed"],
                 "verifier_feedback": ["No recommendation was produced"]}
     # Hard rule first: money or replacement needs evidence
-    if rec.decision in ("refund", "partial_refund", "replace") and not rec.evidence_refs:
+    if rec.decision in ("refund", "partial_refund", "replace",
+                        "ship_missing_item") and not rec.evidence_refs:
         return {"verified": False, "errors": ["verify_failed"],
                 "verifier_feedback": ["Refund or replacement needs evidence_refs"]}
     # Nothing to check with the LLM for ask_info / escalate
     if rec.decision in ("ask_info", "escalate"):
         return {"verified": True}
+    # Reship: check it in code. The carrier must really say "lost".
+    if rec.decision == "ship_missing_item":
+        s = _find(state, "shipping_analyst")
+        ship = s.evidence[1] if s and len(s.evidence) > 1 else {}
+        if ship.get("status") == "lost":
+            return {"verified": True}
+        return {"verified": False, "errors": ["verify_failed"],
+                "verifier_feedback": ["Reship needs the carrier to say the parcel is lost"]}
     # Member 3's LLM verifier
     case = {"complaint": state.get("complaint", "")}
     findings = {a: (_find(state, a).evidence if _find(state, a) else [])
