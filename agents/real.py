@@ -216,10 +216,16 @@ def resolution_reviewer(state):
                                complaint=state.get("complaint", ""))
 
     refs = [x.agent for x in state.get("outputs", []) if x.status != "missing"]
+    decision = DECISION_MAP.get(rec.resolution, "escalate")
+    unresolved = list(rec.unresolved_conditions)
+    # Guard: never decide money or shipping on missing evidence
+    gaps = [x.agent for x in state.get("outputs", []) if x.status == "missing"]
+    if gaps and decision in ("refund", "partial_refund", "replace", "ship_missing_item"):
+        decision = "escalate"
+        unresolved += [g + ": evidence missing" for g in gaps]
     return {"recommendation": Recommendation(
-        decision=DECISION_MAP.get(rec.resolution, "escalate"),
-        reason=rec.reasoning, evidence_refs=refs,
-        unresolved=rec.unresolved_conditions)}
+        decision=decision, reason=rec.reasoning,
+        evidence_refs=refs, unresolved=unresolved)}
 
 
 def verifier(state):

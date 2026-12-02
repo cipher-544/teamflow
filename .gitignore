@@ -11,4 +11,9 @@ __pycache__/
 *.pyc
 
 # results cache
+eval/cache/venv/
+.env
+__pycache__/
+eval/cache/
+
 eval/cache/
