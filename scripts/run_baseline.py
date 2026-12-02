@@ -1,6 +1,7 @@
 import json
 import time
 from pathlib import Path
+from tools.faults import case_faults
 
 from agents.run_agent import run_agent
 
@@ -21,7 +22,8 @@ def main():
         mark = "OK  " if r["correct"] else "FAIL"
         print(f"{mark} {case['case_id']}: got={r['resolution']} "
               f"expected={case['expected_resolution']} "
-              f"tools={r['tool_calls']} latency={r['latency_s']}s")
+              f"tools={r['tool_calls']} latency={r['latency_s']}s"
+              f"[{r['provider']}{' (fallback)' if r['fallback_used'] else ''}]")
         time.sleep(4)  # stay under per-minute rate limits
 
     print(f"\nAccuracy: {correct}/{len(cases)}")
@@ -33,3 +35,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

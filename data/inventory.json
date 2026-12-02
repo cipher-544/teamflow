@@ -1,7 +1,62 @@
 {
-  "SKU-HEAD-01": {"units_in_stock": 40, "restock_date": null},
-  "SKU-SHOE-02": {"units_in_stock": 12, "restock_date": null},
-  "SKU-BOOK-03": {"units_in_stock": 25, "restock_date": null},
-  "SKU-WATCH-04": {"units_in_stock": 0, "restock_date": null},
-  "SKU-SPKR-05": {"units_in_stock": 8, "restock_date": null}
+  "SKU-HEAD-01": {
+    "units_in_stock": 40,
+    "restock_date": null
+  },
+  "SKU-SHOE-02": {
+    "units_in_stock": 12,
+    "restock_date": null
+  },
+  "SKU-BOOK-03": {
+    "units_in_stock": 25,
+    "restock_date": null
+  },
+  "SKU-WATCH-04": {
+    "units_in_stock": 0,
+    "restock_date": null
+  },
+  "SKU-SPKR-05": {
+    "units_in_stock": 8,
+    "restock_date": null
+  },
+  "SKU-MOUSE-06": {
+    "units_in_stock": 30,
+    "restock_date": null
+  },
+  "SKU-KEYB-07": {
+    "units_in_stock": 15,
+    "restock_date": null
+  },
+  "SKU-BOTL-08": {
+    "units_in_stock": 30,
+    "restock_date": null
+  },
+  "SKU-LAMP-09": {
+    "units_in_stock": 0,
+    "restock_date": "2026-12-10"
+  },
+  "SKU-CHRG-10": {
+    "units_in_stock": 60,
+    "restock_date": null
+  },
+  "SKU-SPKB-16": {
+    "units_in_stock": 12,
+    "restock_date": null
+  },
+  "SKU-FLSK-17": {
+    "units_in_stock": 40,
+    "restock_date": null
+  },
+  "SKU-STND-18": {
+    "units_in_stock": 25,
+    "restock_date": null
+  },
+  "SKU-FAN-19": {
+    "units_in_stock": 0,
+    "restock_date": null
+  },
+  "SKU-NOTE-20": {
+    "units_in_stock": 80,
+    "restock_date": null
+  }
 }
