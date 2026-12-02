@@ -49,3 +49,4 @@ class CaseState(TypedDict, total=False):
     recommendation: Optional[Recommendation]
     verified: Optional[bool]
     mode: str
+    verifier_feedback: list[str]   # why the verifier said no (new)

@@ -14,3 +14,4 @@ __pycache__/
 eval/cache/venv/
 .env
 __pycache__/
+eval/cache/

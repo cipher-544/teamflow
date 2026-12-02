@@ -4,15 +4,18 @@ from agents.real import (order_analyst, shipping_analyst, policy_checker,
 from graph.sequential import build_sequential
 from graph.parallel import build_parallel
 from graph.hybrid import build_hybrid
+from graph.verify_loop import MAX_TRIES, escalate_to_human
 
 MODES = ["single", "sequential", "parallel", "hybrid"]
 
-# Sample cases until the real dataset (data/) is ready
+# Sample cases using Member 2's data (data/orders.json)
 SAMPLE_CASES = {
     "C01": {"case_id": "C01", "complaint": "My headphones arrived broken",
-            "order_id": "ORD1"},
+            "order_id": "ORD-1001"},
     "C02": {"case_id": "C02", "complaint": "Where is my refund?",
             "order_id": None},
+    "C03": {"case_id": "C03", "complaint": "My backpack never arrived",
+            "order_id": "ORD-1003"},
 }
 
 _GRAPHS = {}  # build each graph only once
@@ -20,18 +23,28 @@ _GRAPHS = {}  # build each graph only once
 
 def _single_agent(state):
     """Baseline: one 'agent' does every step itself, no graph.
-    Member 2 replaces this with the real single-agent baseline."""
+    Follows the same rule as the graphs: verify -> retry once -> escalate."""
     state = dict(state)
-    steps = [order_analyst]
-    for step in steps + [shipping_analyst, policy_checker,
-                         inventory_checker, payment_checker]:
+    for step in [order_analyst, shipping_analyst, policy_checker,
+                 inventory_checker, payment_checker]:
         if step is not order_analyst and not state.get("order"):
             break  # no order -> skip the checks
         update = step(state)
         state["outputs"] = state["outputs"] + update.pop("outputs", [])
+        state["tool_calls"] = state["tool_calls"] + update.pop("tool_calls", [])
+        state["errors"] = state["errors"] + update.pop("errors", [])
         state.update(update)
     state.update(resolution_reviewer(state))
-    state.update(verifier(state))
+    while True:
+        v = verifier(state)
+        state["errors"] = state["errors"] + v.pop("errors", [])
+        state.update(v)
+        if state.get("verified"):
+            break
+        if state["errors"].count("verify_failed") >= MAX_TRIES:
+            state.update(escalate_to_human(state))
+            break
+        state.update(resolution_reviewer(state))
     return state
 
 
