@@ -5,8 +5,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 PROVIDER = os.getenv("LLM_PROVIDER", "groq").lower()
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+
+# Switch to the other provider when one is busy? Off by default, so a benchmark
+# run uses ONE model only. Put LLM_FALLBACK=on in .env to turn it on.
+FALLBACK = os.getenv("LLM_FALLBACK", "off").lower() == "on"
 
 
 def _call_once(prompt, provider):
@@ -42,8 +46,10 @@ def _busy(e):
 
 
 def call_llm(prompt, provider=None):
-    """Try the main provider. If it is rate-limited, try the other one at once.
-    Only if both are busy, wait 45 seconds and go again (up to 3 rounds)."""
+    """Try the main provider. If it is busy:
+    - fallback OFF (default): wait 45 seconds and try the same one again.
+    - fallback ON: try the other provider at once, then wait if both are busy.
+    Up to 3 rounds."""
     first = (provider or PROVIDER).lower()
     second = "gemini" if first == "groq" else "groq"
     for _ in range(3):
@@ -52,10 +58,12 @@ def call_llm(prompt, provider=None):
         except Exception as e:
             if not _busy(e):
                 raise
-            print(f"{first} is busy, trying {second}...")
-        try:
-            return _call_once(prompt, second)
-        except Exception as e:
-            print(f"{second} failed too ({str(e)[:60]}), waiting 45 seconds...")
+            print(f"{first} is busy...")
+        if FALLBACK:
+            try:
+                return _call_once(prompt, second)
+            except Exception as e:
+                print(f"{second} failed too ({str(e)[:60]})")
+        print("Waiting 45 seconds...")
         time.sleep(45)
-    raise RuntimeError("Both Groq and Gemini kept failing")
+    raise RuntimeError("The AI kept failing after 3 tries")
