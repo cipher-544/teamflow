@@ -36,12 +36,29 @@ def _reason(complaint):
     return "change_of_mind"
 
 
+# Fields each tool must return. If one is missing, the data is not trusted.
+REQUIRED = {
+    "get_order": ["customer_id", "items", "order_date", "category"],
+    "get_shipment_status": ["status", "carrier", "delivered_date", "days_since_delivery"],
+    "get_payment_record": ["amount_paid", "status", "refund_history"],
+    "check_inventory": ["sku", "units_in_stock", "restock_date"],
+    "check_return_policy": ["decision", "rule"],
+}
+
+
 def _fetch(state, fn, **args):
-    """Call a tool safely. Returns (data or None, ToolCall, error text or None)."""
+    """Call a tool safely. Returns (data or None, ToolCall, error text or None).
+    Data with missing fields counts as a failure, so the case escalates."""
     tc = call_tool(fn, **args)
-    if tc.ok:
-        return tc.output, tc, None
-    return None, tc, f"{tc.tool}: {tc.error}"
+    if not tc.ok:
+        return None, tc, f"{tc.tool}: {tc.error}"
+    data = tc.output if isinstance(tc.output, dict) else {}
+    gone = [k for k in REQUIRED.get(tc.tool, []) if k not in data]
+    if gone:
+        tc.ok = False
+        tc.error = "incomplete: missing " + ", ".join(gone)
+        return None, tc, f"{tc.tool}: {tc.error}"
+    return tc.output, tc, None
 
 
 def _missing(name, why, tool_calls=None, errors=None):
@@ -121,7 +138,7 @@ def policy_checker(state):
         return _missing("policy_checker", "Policy tool failed", calls, [e3])
     return {"tool_calls": calls,
             "outputs": [AgentOutput(agent="policy_checker",
-                        finding=f"{rule['decision']} ({reason}): {rule['rule']}",
+                        finding=f"{rule.get('decision')} ({reason}): {rule.get('rule', 'no rule given')}",
                         evidence=[rule], confidence=0.95)]}
 
 

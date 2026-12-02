@@ -34,16 +34,28 @@ def _call_once(prompt, provider):
     raise ValueError(f"Unknown provider: {provider}")
 
 
+def _busy(e):
+    """True if the error means 'too many requests' or 'server overloaded'."""
+    msg = str(e)
+    return any(w in msg for w in ("429", "RESOURCE_EXHAUSTED", "rate_limit",
+                                  "503", "UNAVAILABLE", "overloaded"))
+
+
 def call_llm(prompt, provider=None):
-    provider = (provider or PROVIDER).lower()
-    for _ in range(5):
+    """Try the main provider. If it is rate-limited, try the other one at once.
+    Only if both are busy, wait 45 seconds and go again (up to 3 rounds)."""
+    first = (provider or PROVIDER).lower()
+    second = "gemini" if first == "groq" else "groq"
+    for _ in range(3):
         try:
-            return _call_once(prompt, provider)
+            return _call_once(prompt, first)
         except Exception as e:
-            msg = str(e)
-            if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "rate_limit" in msg:
-                print("Rate limit hit, waiting 45 seconds...")
-                time.sleep(45)
-                continue
-            raise
-    raise RuntimeError("Gave up after repeated rate-limit errors")
+            if not _busy(e):
+                raise
+            print(f"{first} is busy, trying {second}...")
+        try:
+            return _call_once(prompt, second)
+        except Exception as e:
+            print(f"{second} failed too ({str(e)[:60]}), waiting 45 seconds...")
+        time.sleep(45)
+    raise RuntimeError("Both Groq and Gemini kept failing")
