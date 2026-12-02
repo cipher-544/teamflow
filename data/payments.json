@@ -1,7 +1,87 @@
 {
-  "ORD-1001": {"amount_paid": 2499, "status": "completed", "refund_history": []},
-  "ORD-1002": {"amount_paid": 3999, "status": "completed", "refund_history": []},
-  "ORD-1003": {"amount_paid": 1799, "status": "completed", "refund_history": []},
-  "ORD-1004": {"amount_paid": 5999, "status": "completed", "refund_history": []},
-  "ORD-1005": {"amount_paid": 2999, "status": "completed", "refund_history": []}
+  "ORD-1001": {
+    "amount_paid": 2499,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1002": {
+    "amount_paid": 3999,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1003": {
+    "amount_paid": 1799,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1004": {
+    "amount_paid": 5999,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1005": {
+    "amount_paid": 2999,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1006": {
+    "amount_paid": 1499,
+    "status": "refunded",
+    "refund_history": [
+      {
+        "amount": 1499,
+        "date": "2026-11-20"
+      }
+    ]
+  },
+  "ORD-1007": {
+    "amount_paid": 3499,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1008": {
+    "amount_paid": 899,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1009": {
+    "amount_paid": 1299,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1010": {
+    "amount_paid": 799,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1016": {
+    "amount_paid": 1999,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1017": {
+    "amount_paid": 1199,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1018": {
+    "amount_paid": 2000,
+    "status": "partially_refunded",
+    "refund_history": [
+      {
+        "amount": 500,
+        "date": "2026-11-16"
+      }
+    ]
+  },
+  "ORD-1019": {
+    "amount_paid": 1299,
+    "status": "completed",
+    "refund_history": []
+  },
+  "ORD-1020": {
+    "amount_paid": 450,
+    "status": "completed",
+    "refund_history": []
+  }
 }
