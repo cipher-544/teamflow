@@ -5,8 +5,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 PROVIDER = os.getenv("LLM_PROVIDER", "groq").lower()
-GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+
+# Switch to the other provider when one is busy? Off by default, so a benchmark
+# run uses ONE model only. Put LLM_FALLBACK=on in .env to turn it on.
+FALLBACK = os.getenv("LLM_FALLBACK", "off").lower() == "on"
 
 
 def _call_once(prompt, provider):
@@ -34,16 +38,32 @@ def _call_once(prompt, provider):
     raise ValueError(f"Unknown provider: {provider}")
 
 
+def _busy(e):
+    """True if the error means 'too many requests' or 'server overloaded'."""
+    msg = str(e)
+    return any(w in msg for w in ("429", "RESOURCE_EXHAUSTED", "rate_limit",
+                                  "503", "UNAVAILABLE", "overloaded"))
+
+
 def call_llm(prompt, provider=None):
-    provider = (provider or PROVIDER).lower()
-    for _ in range(5):
+    """Try the main provider. If it is busy:
+    - fallback OFF (default): wait 45 seconds and try the same one again.
+    - fallback ON: try the other provider at once, then wait if both are busy.
+    Up to 3 rounds."""
+    first = (provider or PROVIDER).lower()
+    second = "gemini" if first == "groq" else "groq"
+    for _ in range(3):
         try:
-            return _call_once(prompt, provider)
+            return _call_once(prompt, first)
         except Exception as e:
-            msg = str(e)
-            if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "rate_limit" in msg:
-                print("Rate limit hit, waiting 45 seconds...")
-                time.sleep(45)
-                continue
-            raise
-    raise RuntimeError("Gave up after repeated rate-limit errors")
+            if not _busy(e):
+                raise
+            print(f"{first} is busy...")
+        if FALLBACK:
+            try:
+                return _call_once(prompt, second)
+            except Exception as e:
+                print(f"{second} failed too ({str(e)[:60]})")
+        print("Waiting 45 seconds...")
+        time.sleep(45)
+    raise RuntimeError("The AI kept failing after 3 tries")
