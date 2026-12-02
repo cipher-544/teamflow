@@ -17,8 +17,17 @@ Reason = Literal["damaged", "defective", "wrong_item", "change_of_mind", "not_re
 
 
 # ---------- helpers ----------
+REQUIRED = {
+    "get_order": ["customer_id", "items", "order_date", "category"],
+    "get_shipment_status": ["status", "carrier", "delivered_date", "days_since_delivery"],
+    "get_payment_record": ["amount_paid", "status", "refund_history"],
+    "check_inventory": ["sku", "units_in_stock", "restock_date"],
+    "check_return_policy": ["decision", "rule"],
+}
+
+
 def call_tool(name, fn, **kwargs):
-    """Call a tool, retry twice on timeout/server error, return (result, ToolCall)."""
+    """Call a tool; retry twice on timeout/server error; treat missing fields as a failure."""
     res, ms = None, 0
     for _ in range(3):
         t0 = time.time()
@@ -26,12 +35,16 @@ def call_tool(name, fn, **kwargs):
         ms = (time.time() - t0) * 1000
         if res["ok"] or res["error"]["type"] not in ("timeout", "server_error"):
             break
+    if res["ok"]:
+        missing = [k for k in REQUIRED.get(name, []) if k not in res["data"]]
+        if missing:
+            res = {"ok": False, "error": {"type": "incomplete",
+                   "message": "missing fields: " + ", ".join(missing)}}
     tc = ToolCall(tool=name, args=kwargs, ok=res["ok"],
                   output=res.get("data"),
                   error=None if res["ok"] else res["error"]["message"],
                   ms=round(ms, 1))
     return res, tc
-
 
 def short(d):
     return json.dumps(d, default=str)[:160]
