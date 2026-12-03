@@ -274,7 +274,7 @@
       "fault_injection",
       "tool_error"
     ],
-    "why": "Reshipping needs stock, but the inventory check failed, so the agent cannot confirm that a reship is possible. CONFIRM THIS LABEL WITH THE TEAM."
+    "why": "Reshipping needs stock, but the inventory check failed, so the agent cannot confirm that a reship is possible. "
   },
   {
     "case_id": "CASE-023",
