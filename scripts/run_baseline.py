@@ -14,7 +14,8 @@ def main():
     correct = 0
 
     for case in cases:
-        r = run_agent(case)
+        with case_faults(case):  # turns on this case's faults, then off
+            r = run_agent(case)
         r["expected"] = case["expected_resolution"]
         r["correct"] = r["resolution"] == case["expected_resolution"]
         correct += r["correct"]
@@ -22,7 +23,7 @@ def main():
         mark = "OK  " if r["correct"] else "FAIL"
         print(f"{mark} {case['case_id']}: got={r['resolution']} "
               f"expected={case['expected_resolution']} "
-              f"tools={r['tool_calls']} latency={r['latency_s']}s"
+              f"tools={r['tool_calls']} latency={r['latency_s']}s "
               f"[{r['provider']}{' (fallback)' if r['fallback_used'] else ''}]")
         time.sleep(4)  # stay under per-minute rate limits
 
@@ -35,4 +36,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
