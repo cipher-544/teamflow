@@ -40,3 +40,5 @@ Failure: { "ok": false, "error": { "type": "timeout", "message": "..." } }
 
 
 
+## How agents communicate (shared memory, not A2A)
+TeamFlow uses a blackboard design. Every agent reads and writes one shared `CaseState` object in LangGraph instead of sending messages to each other. Parallel agents append to `outputs`, `tool_calls` and `errors`, which use `operator.add`, so nothing is overwritten. The verifier writes `verifier_feedback` into the state, and the reviewer reads it on its retry. Each run's input, tool calls and final state are saved to `logs/runs.jsonl`. We chose shared state over formal A2A because all agents run in one process, so a shared object is simpler, faster and fully traceable.
