@@ -32,14 +32,14 @@ These labels are judgment calls. We are confirming them as a team.
 
 | Case | Current label | Why it is debatable | Team decision |
 |---|---|---|---|
-| CASE-009 | escalate_to_human | Out of stock with a restock date, customer wants a replacement | pending |
-| CASE-012 | escalate_to_human | Payment is pending, so there is nothing to refund | pending |
-| CASE-014 | escalate_to_human | Vague message, order still in transit | pending |
-| CASE-016 | escalate_to_human | Order price and amount paid do not match | pending |
-| CASE-017 | escalate_to_human | Delivery date is before the order date | pending |
-| CASE-021 | escalate_to_human | Payment tool timed out | pending |
-| CASE-022 | escalate_to_human | Inventory tool failed | pending |
-| CASE-024 | escalate_to_human | Inventory result was incomplete | pending |
+| CASE-009 | escalate_to_human | Out of stock with a restock date, customer wants a replacement | full_resund |
+| CASE-012 | escalate_to_human | Payment is pending, so there is nothing to refund | escalate_to_human |
+| CASE-014 | escalate_to_human | Vague message, order still in transit | replacement |
+| CASE-016 | escalate_to_human | Order price and amount paid do not match | escalate_to_human |
+| CASE-017 | escalate_to_human | Delivery date is before the order date | escalate_to_human |
+| CASE-021 | escalate_to_human | Payment tool timed out | escalate_to_human |
+| CASE-022 | escalate_to_human | Inventory tool failed | full_refund(changed) |
+| CASE-024 | escalate_to_human | Inventory result was incomplete | escalate_to_human |
 
 ## How to regenerate and check
 Run the scripts in scripts/ in order (add_cases_006_010, add_cases_011_015,
