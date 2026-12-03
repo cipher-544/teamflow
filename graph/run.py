@@ -5,6 +5,34 @@ from graph.sequential import build_sequential
 from graph.parallel import build_parallel
 from graph.hybrid import build_hybrid
 from graph.verify_loop import MAX_TRIES, escalate_to_human
+import json, os, time
+
+RECURSION_LIMIT = 15   # hard stop: no graph run can take more than 15 steps
+LOG_DIR = "logs"
+
+
+def _plain(x):
+    """Turn Pydantic objects into plain dicts so they can go in a JSON log."""
+    return x.model_dump() if hasattr(x, "model_dump") else str(x)
+
+
+def save_log(case, mode, result, seconds):
+    """One line per run in logs/runs.jsonl: input, tool calls, final state."""
+    os.makedirs(LOG_DIR, exist_ok=True)
+    entry = {
+        "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "case_id": case.get("case_id"), "mode": mode,
+        "input": case,
+        "agents": [o.agent for o in result.get("outputs", [])],
+        "tool_calls": result.get("tool_calls", []),
+        "errors": result.get("errors", []),
+        "verifier_feedback": result.get("verifier_feedback", []),
+        "recommendation": result.get("recommendation"),
+        "verified": result.get("verified"),
+        "seconds": round(seconds, 2),
+    }
+    with open(os.path.join(LOG_DIR, "runs.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, default=_plain) + "\n")
 
 MODES = ["single", "sequential", "parallel", "hybrid"]
 
@@ -54,16 +82,26 @@ def run(case, mode="sequential"):
 
     state = {**case, "outputs": [], "tool_calls": [], "errors": [],
              "mode": mode}
+    start = time.time()
 
     if mode == "single":
-        return _single_agent(state)
+        result = _single_agent(state)
+    else:
+        if mode not in _GRAPHS:
+            builders = {"sequential": build_sequential,
+                        "parallel": build_parallel,
+                        "hybrid": build_hybrid}
+            _GRAPHS[mode] = builders[mode]()
+        try:
+            result = _GRAPHS[mode].invoke(
+                state, config={"recursion_limit": RECURSION_LIMIT})
+        except Exception as e:   # GraphRecursionError or any crash -> escalate
+            result = {**state, "errors": state["errors"] + [f"graph_error: {e}"]}
+            result.update(escalate_to_human(result))
+            result["verified"] = False
 
-    if mode not in _GRAPHS:
-        builders = {"sequential": build_sequential,
-                    "parallel": build_parallel,
-                    "hybrid": build_hybrid}
-        _GRAPHS[mode] = builders[mode]()
-    return _GRAPHS[mode].invoke(state)
+    save_log(case, mode, result, time.time() - start)
+    return result
 
 
 if __name__ == "__main__":

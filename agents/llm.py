@@ -21,6 +21,7 @@ def _call_once(prompt, provider):
             model=GROQ_MODEL,
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
+            temperature=0,
         )
         return r.choices[0].message.content.strip()
 
@@ -31,7 +32,7 @@ def _call_once(prompt, provider):
         r = client.models.generate_content(
             model=GEMINI_MODEL,
             contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json"),
+            config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0),
         )
         return r.text.strip()
 

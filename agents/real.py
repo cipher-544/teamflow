@@ -235,13 +235,24 @@ def resolution_reviewer(state):
     refs = [x.agent for x in state.get("outputs", []) if x.status != "missing"]
     decision = DECISION_MAP.get(rec.resolution, "escalate")
     unresolved = list(rec.unresolved_conditions)
+    reason = rec.reasoning
     # Guard: never decide money or shipping on missing evidence
     gaps = [x.agent for x in state.get("outputs", []) if x.status == "missing"]
     if gaps and decision in ("refund", "partial_refund", "replace", "ship_missing_item"):
         decision = "escalate"
+        reason = ("Escalated: evidence missing from " + ", ".join(gaps)
+                  + ", so it is not safe to decide money or shipping.")
         unresolved += [g + ": evidence missing" for g in gaps]
+    # Retry must change: same answer the verifier already rejected -> escalate
+    old = state.get("recommendation")
+    if ("verify_failed" in state.get("errors", []) and old
+            and old.decision == decision and decision != "escalate"):
+        decision = "escalate"
+        reason = (f"Verifier rejected '{old.decision}' and the retry gave the same "
+                  "answer: " + "; ".join(state.get("verifier_feedback") or []))
+        unresolved.append("retry_repeated_decision")
     return {"recommendation": Recommendation(
-        decision=decision, reason=rec.reasoning,
+        decision=decision, reason=reason,
         evidence_refs=refs, unresolved=unresolved)}
 
 
