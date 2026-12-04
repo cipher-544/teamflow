@@ -17,9 +17,9 @@ pip install -r requirements.txt
 Create a file called `.env` in the main folder:
 
 ```
-GROQ_API_KEY=your_key_here
+GROQ_API_KEY #optional api
 GROQ_MODEL=openai/gpt-oss-20b    # model used for the final results
-GEMINI_API_KEY=your_key_here     # optional backup
+GEMINI_API_KEY
 LLM_FALLBACK=off                 # "on" = switch to Gemini when Groq is busy
 ```
 
@@ -62,3 +62,4 @@ All agents share one `CaseState` object (a blackboard), not messages between age
 | Devansh Agarwal | Tech lead, orchestration, graphs, reliability, UI, benchmark |
 | Nabh Shivhare | Tools, data, dataset, single-agent baseline |
 | Chaitanya Dive | LLM agents, prompts, guardrails, verifier |
+| Prakshal mehta | case study and data analysis |
