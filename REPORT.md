@@ -15,7 +15,7 @@ Why a second model: on gpt-oss-120b, the parallel and hybrid runs hit Groq's fre
 
 ## Safety and limits
 
-- Unsafe actions (refunding or shipping when it should not): single 3 (CASE-001, CASE-021, CASE-022), sequential 2, parallel 0, hybrid 0. Only hybrid caught CASE-017 (impossible dates).
+- Unsafe actions in the 120b run (refunding or shipping when it should not): single 3 (CASE-001, CASE-021, CASE-022), sequential 2, parallel 0, hybrid 0. Only hybrid caught CASE-017 (impossible dates).
 - Token usage is logged only for the single-agent baseline (scripts/cost_per_success.py). Multi-agent token counts are not logged yet, so cost is compared by AI calls per case.
 
 ## Results (25 cases, Groq `openai/gpt-oss-120b`, temperature 0)
@@ -31,7 +31,7 @@ The parallel and hybrid runs hit Groq's free limit of 200,000 tokens per day par
 
 ## Key findings
 - **Fails safe:** 0 crashes in 100 runs. Every tool or AI error was caught and became an escalation to a human.
-- **Cost matters:** each extra agent spends tokens. On a free tier, the single agent is the practical choice.
+- **Cost matters:** each extra agent spends tokens. With enough budget (the gpt-oss-20b rerun), hybrid beats single (56% vs 48%) and is faster. On a very tight budget, the single agent is still a fair choice.
 - **Data quality matters:** 8 orders were missing a top-level `category`, which made 5 cases ask for more info. This is fixed in `scripts/fix_categories.py`.
 - **Token usage:** measured for the single-agent baseline (`scripts/cost_per_success.py`). The multi-agent modes report AI calls and tool calls instead; per-agent token logging is the next step.
 
@@ -60,3 +60,4 @@ See `README.md`. The short version: `python -m eval.benchmark --dataset` to run 
 | docs/baseline_notes.md | Notes on the single-agent baseline |
 | docs/analysis.md | Failure analysis: unsafe actions, per-case misses, what hybrid caught |
 | eval/results.md | Latest benchmark table |
+| results/sample_trace.jsonl | 3 real run logs: every agent, tool call, verifier feedback and final decision |

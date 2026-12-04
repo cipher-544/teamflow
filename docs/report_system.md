@@ -71,6 +71,8 @@ The dataset expects 28% of cases to be escalated. Earlier 10-case pilot (fresh A
 - Data: orders ORD-1006, 1009, 1010, 1016 to 1020 stored `category` only inside `items`. `get_order` flagged them incomplete, so CASE-016 to 020 got `ask_info` in single and sequential. Fixed afterwards with `scripts/fix_categories.py`, not yet re-benchmarked.
 - Agent logic: single and sequential escalated several clear cases (CASE-003, 008, 010, 015, 023, 025), and twice called `check_return_policy` without `days_since_delivery`. The verifier asked for a retry 5-6 times per mode.
 
+**Update: rerun on openai/gpt-oss-20b (fresh daily quota, category fix and LLM retry changes included).** All 25 cases finished in both modes with 0 crashes. Hybrid scored 56% vs single 48%, was faster (23.0 s vs 27.3 s per case), used fewer AI calls (3.8 vs 4.0) and escalated less (60% vs 72%). With enough token budget, hybrid is the better design, which matches the pilot. The single agent is still a fair choice when the budget is very tight.
+
 ## 9. When a single agent is enough
 With a limited API budget, the single agent is the practical choice: it was the fastest (22.7 s) and almost as accurate as sequential (36% vs 40%). Each extra agent spends tokens, and on a free tier that budget runs out. Multi-agent designs pay off only when the budget is there. In the pilot, hybrid's parallel checks and verifier gave the best answers on cases with conflicting evidence, such as a carrier saying "delivered" while the customer says it never arrived. Every design failed safe: rate limits and crashes led to escalation, never to a wrong refund.
 
