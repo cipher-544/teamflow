@@ -46,7 +46,7 @@ Modes: `single`, `sequential`, `parallel`, `hybrid`.
 | `reliability.py` | Timeouts and retries for every tool call |
 | `eval/` | Benchmark script and results |
 | `logs/runs.jsonl` | One line per run: input, tool calls, final decision (created when you run) |
-| `app.py` | Streamlit demo |
+| `app.py` | Streamlit demo || `docs/workflow.md` | Workflow and agent dependency diagrams |
 | `docs/` | Contracts, dataset card, report parts |
 
 ## How it works (short)

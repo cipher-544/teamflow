@@ -195,7 +195,7 @@
       "inconsistent_data",
       "payment_amount_mismatch"
     ],
-    "why": "Defect is valid and in window, but the order price is 2999 while the payment record shows only 1999 paid. The correct refund amount is unclear, so a human should reconcile it. CONFIRM THIS LABEL WITH THE TEAM."
+    "why": "Defect is valid and in window, but the order price is 2999 while the payment record shows only 1999 paid. The correct refund amount is unclear, so a human should reconcile it. ."
   },
   {
     "case_id": "CASE-017",
@@ -207,7 +207,7 @@
       "inconsistent_data",
       "impossible_dates"
     ],
-    "why": "The shipment record says delivered on 2026-11-18, but the order was placed on 2026-11-22. The timeline is impossible, so the shipment data cannot be trusted. CONFIRM THIS LABEL WITH THE TEAM."
+    "why": "The shipment record says delivered on 2026-11-18, but the order was placed on 2026-11-22. The timeline is impossible, so the shipment data cannot be trusted. ."
   },
   {
     "case_id": "CASE-018",
@@ -259,7 +259,7 @@
       "fault_injection",
       "tool_timeout"
     ],
-    "why": "The payment record is unavailable, so the agent cannot check whether the order was already refunded. It should not refund blindly. CONFIRM THIS LABEL WITH THE TEAM."
+    "why": "The payment record is unavailable, so the agent cannot check whether the order was already refunded. It should not refund blindly. ."
   },
   {
     "case_id": "CASE-022",
@@ -304,7 +304,7 @@
       "fault_injection",
       "incomplete_output"
     ],
-    "why": "The inventory result is missing units_in_stock, so the agent cannot confirm that a replacement is available and must not assume it. CONFIRM THIS LABEL WITH THE TEAM."
+    "why": "The inventory result is missing units_in_stock, so the agent cannot confirm that a replacement is available and must not assume it. ."
   },
   {
     "case_id": "CASE-025",
