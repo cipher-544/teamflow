@@ -1,41 +1,62 @@
-## Orchestration design (Member 1)
+# TeamFlow
 
-Run any mode:
+A multi-agent system that resolves e-commerce support cases. Specialist AI agents check the order, shipping, return policy, inventory and payment, a reviewer recommends a resolution, and a verifier double-checks it. A human always approves the final answer.
+
+We compare four designs on the same 25 test cases: **single agent, sequential, parallel and hybrid**.
+
+## Quick start
 
 ```
-python run.py --case C01 --mode hybrid   # single | sequential | parallel | hybrid
+git clone https://github.com/cipher-544/teamflow
+cd teamflow
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Mac/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
 ```
 
-### Three multi-agent designs
+Create a file called `.env` in the main folder:
 
-| Mode | Shape | Strength | Weakness |
-|---|---|---|---|
-| Sequential | Order -> Shipping -> Policy -> Inventory -> Payment -> Reviewer -> Verifier | Simple, each step sees the last | Slowest: total time is the sum |
-| Parallel | All 5 specialists start at once -> Reviewer -> Verifier | Fastest start | Each agent fetches the order itself, so repeated tool calls |
-| **Hybrid (main)** | Order first -> 4 checks in parallel -> Reviewer -> Verifier | Fast and no repeated calls | Slightly more complex |
+```
+GROQ_API_KEY=your_key_here
+GEMINI_API_KEY=your_key_here     # optional backup
+LLM_FALLBACK=off                 # "on" = switch to Gemini when Groq is busy
+```
 
-### Why hybrid
-The order is fetched first because every check needs its ID, item and dates. Shipment, policy, inventory and payment checks do not depend on each other, so they run in parallel. The reviewer needs all the evidence, so it runs after them, and the verifier checks its decision last.
+## Run it
 
-### State and hand-off
-All agents share one `CaseState` (see `schemas.py`). Each agent returns only the keys it adds. `outputs`, `tool_calls` and `errors` use `Annotated[list, operator.add]`, so when four agents finish at the same time their results are appended instead of overwriting each other.
-
-### Verifier loop
-If the verifier rejects a decision (for example a refund with no evidence), the case goes back to the reviewer once. If it is rejected again, the case is escalated to a human.
-
-### Reliability
-
-| Failure | What the system does |
+| What | Command |
 |---|---|
-| Tool error or timeout (10 s) | Retry 2 times, then `status="missing"` |
-| Key evidence missing | Reviewer returns `escalate`, listed in `unresolved` |
-| Two agents disagree | `status="conflict"`, decision `escalate` |
-| Gemini (gemini-3.8-flash) fails or is rate-limited | Switch to Groq (openai/gpt-oss-120b) automatically |
-| Both LLMs fail | Return `escalate` with an error, never crash |
-| No order ID | Skip the checks, `ask_info` |
-| Verifier rejects | Back to the reviewer once, then `escalate` |
+| One case from the terminal | `python run.py --case C01 --mode hybrid` |
+| Demo UI in the browser | `streamlit run app.py` |
+| Full benchmark (4 modes x 25 cases) | `python -m eval.benchmark --dataset` |
+| Quick benchmark (3 cases) | `python -m eval.benchmark --quick` |
 
-Every recommendation has `needs_human=True`: the system only recommends, a human approves.
+Modes: `single`, `sequential`, `parallel`, `hybrid`.
 
-### When a single agent wins
-Simple cases (for example a missing order ID) where coordination costs more than it gives. See the benchmark results for the numbers.
+## Project layout
+
+| Folder / file | What's in it |
+|---|---|
+| `agents/real.py` | The 7 agents used by every mode |
+| `graph/` | The LangGraph designs (sequential, parallel, hybrid) and the verifier loop |
+| `graph/run.py` | Runs any mode, stops runaway loops, writes the run log |
+| `tools/` | Simulated tools: order, shipment, policy, inventory, payment |
+| `data/` | Orders, shipments, inventory, payments and the 25 test cases |
+| `schemas.py` | The shared `CaseState` and output formats |
+| `reliability.py` | Timeouts and retries for every tool call |
+| `eval/` | Benchmark script and results |
+| `logs/runs.jsonl` | One line per run: input, tool calls, final decision (created when you run) |
+| `app.py` | Streamlit demo |
+| `docs/` | Contracts, dataset card, report parts |
+
+## How it works (short)
+
+All agents share one `CaseState` object (a blackboard), not messages between agents. The **hybrid** design fetches the order first, runs the four independent checks in parallel, then the reviewer decides and the verifier checks. If the verifier rejects twice, or the retry repeats the same rejected answer, the case goes to a human. Full details: `docs/report_system.md`.
+
+## Team
+
+| Member | Role |
+|---|---|
+| Devansh Agarwal | Tech lead, orchestration, graphs, reliability, UI, benchmark |
+| Nabh Shivhare | Tools, data, dataset, single-agent baseline |
+| Chaitanya Dive | LLM agents, prompts, guardrails, verifier |

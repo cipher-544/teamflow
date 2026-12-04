@@ -2,4 +2,4 @@
 
 | mode | cases | accuracy % | avg seconds | avg tool calls | avg AI calls | escalated % | crashes |
 |---|---|---|---|---|---|---|---|
-| hybrid | 10 | 100 | 10.1 | 6.5 | 3.1 | 10 | 0 |
+| hybrid | 25 | 28 | 214.3 | 5.8 | 1.8 | 100 | 0 |

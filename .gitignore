@@ -10,11 +10,9 @@ venv/
 __pycache__/
 *.pyc
 
-# results cache
-eval/cache/venv/
-.env
-__pycache__/
-eval/cache/
+# editor settings
+.vscode/
 
+# results cache and run logs
 eval/cache/
 logs/

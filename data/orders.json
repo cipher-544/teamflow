@@ -75,7 +75,8 @@
       }
     ],
     "order_date": "2026-11-05",
-    "notes": ""
+    "notes": "",
+    "category": "electronics"
   },
   "ORD-1007": {
     "customer_id": "C-507",
@@ -116,7 +117,8 @@
         "category": "home",
         "price": 1299
       }
-    ]
+    ],
+    "category": "home"
   },
   "ORD-1010": {
     "customer_id": "C-510",
@@ -129,7 +131,8 @@
         "category": "electronics",
         "price": 799
       }
-    ]
+    ],
+    "category": "electronics"
   },
   "ORD-1016": {
     "customer_id": "C-516",
@@ -142,7 +145,8 @@
         "category": "electronics",
         "price": 2999
       }
-    ]
+    ],
+    "category": "electronics"
   },
   "ORD-1017": {
     "customer_id": "C-517",
@@ -155,7 +159,8 @@
         "category": "home",
         "price": 1199
       }
-    ]
+    ],
+    "category": "home"
   },
   "ORD-1018": {
     "customer_id": "C-518",
@@ -168,7 +173,8 @@
         "category": "accessories",
         "price": 2000
       }
-    ]
+    ],
+    "category": "accessories"
   },
   "ORD-1019": {
     "customer_id": "C-519",
@@ -181,7 +187,8 @@
         "category": "electronics",
         "price": 1299
       }
-    ]
+    ],
+    "category": "electronics"
   },
   "ORD-1020": {
     "customer_id": "C-520",
@@ -194,6 +201,7 @@
         "category": "stationery",
         "price": 450
       }
-    ]
+    ],
+    "category": "stationery"
   }
 }
