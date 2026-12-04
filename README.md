@@ -18,6 +18,7 @@ Create a file called `.env` in the main folder:
 
 ```
 GROQ_API_KEY=your_key_here
+GROQ_MODEL=openai/gpt-oss-20b    # model used for the final results
 GEMINI_API_KEY=your_key_here     # optional backup
 LLM_FALLBACK=off                 # "on" = switch to Gemini when Groq is busy
 ```
