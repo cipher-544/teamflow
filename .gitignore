@@ -1,3 +1,18 @@
-venv/
-__pycache__/
+# secrets
 .env
+
+# virtual environments
+.venv/
+.venv-1/
+venv/
+
+# python junk
+__pycache__/
+*.pyc
+
+# editor settings
+.vscode/
+
+# results cache and run logs
+eval/cache/
+logs/
