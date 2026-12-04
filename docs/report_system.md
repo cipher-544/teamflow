@@ -76,6 +76,6 @@ With a limited API budget, the single agent is the practical choice: it was the 
 
 ## 10. Limits and next steps
 - Tools and data are simulated; a real store would need live APIs and auth.
-- The free LLM tier caps each account at 200K tokens a day. A full 4-mode, 25-case run needs more than that, so the next run should spread modes across separate keys or use a paid tier.
+- The free LLM tier caps each account at 200K tokens a day. A full 4-mode, 25-case run needs more than that, so the next run should use a paid tier.
 - `agents/llm.py` now allows at most 2 AI calls at once and retries 5 times (30 s apart). The category data fix and these changes have not been re-benchmarked yet.
 - Next: let the verifier ask a specific agent to re-check, instead of only the reviewer.
