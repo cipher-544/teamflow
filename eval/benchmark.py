@@ -55,6 +55,20 @@ CASES = [
 ]
 QUICK = ["B01", "B05", "B06"]
 
+# Nabh's frozen dataset (data/cases.json, 25 cases) -> same format as CASES
+LABEL_TO_OK = {"replacement": ["replace"], "full_refund": ["refund"],
+               "partial_refund": ["partial_refund"], "reject_request": ["reject"],
+               "reship": ["ship_missing_item"], "escalate_to_human": ["escalate"]}
+
+
+def load_dataset():
+    path = Path(__file__).resolve().parent.parent / "data" / "cases.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return [{"case_id": c["case_id"], "order_id": c.get("order_id"),
+             "complaint": c["customer_message"],
+             "ok": LABEL_TO_OK.get(c["expected_resolution"], ["escalate"])}
+            for c in data]
+
 # ---- counters: wrap tool and AI calls so every mode is measured the same way
 COUNT = {"tools": 0, "llm": 0}
 _real_call_tool = real.call_tool
@@ -127,9 +141,14 @@ def main():
     p.add_argument("--quick", action="store_true", help="only 3 cases")
     p.add_argument("--fresh", action="store_true", help="ignore saved results")
     p.add_argument("--modes", default=",".join(MODES), help="e.g. hybrid,parallel")
+    p.add_argument("--dataset", action="store_true",
+                   help="use the 25 cases in data/cases.json")
     a = p.parse_args()
 
-    cases = [c for c in CASES if not a.quick or c["case_id"] in QUICK]
+    if a.dataset:
+        cases = load_dataset()
+    else:
+        cases = [c for c in CASES if not a.quick or c["case_id"] in QUICK]
     modes = [m for m in a.modes.split(",") if m in MODES]
     rows = []
     total = len(cases) * len(modes)

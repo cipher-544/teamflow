@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TeamFlow · Multi-agent support resolver</title>
+<!--
+  TeamFlow landing page. One file, no build step.
+  Open it by double-clicking, or:  python -m http.server 5500 -d web   then visit http://localhost:5500
+  Animations: GSAP + ScrollTrigger (scroll reveals, pinned flow), Lenis (smooth scroll), canvas (agent network).
+  To change numbers on the page, edit the STATS object near the bottom.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg:#0B0B0C; --ink:#F4F2EE; --mute:#8D8A86; --line:#232325; --accent:#FF7A1A; --green:#22C55E; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html.lenis { height:auto; } .lenis.lenis-smooth { scroll-behavior:auto; }
+  body { background:var(--bg); color:var(--ink); font-family:Inter, sans-serif; overflow-x:hidden; cursor:none; }
+  a { color:inherit; text-decoration:none; }
+  .serif { font-family:'Instrument Serif', serif; font-style:italic; font-weight:400; }
+
+  /* custom cursor */
+  .cursor { position:fixed; top:0; left:0; width:10px; height:10px; border-radius:50%; background:var(--accent);
+    pointer-events:none; z-index:999; transform:translate(-50%,-50%); opacity:0; }
+  .cursor-ring { position:fixed; top:0; left:0; width:38px; height:38px; border-radius:50%; border:1px solid #ffffff55;
+    pointer-events:none; z-index:998; transform:translate(-50%,-50%); opacity:0; transition:width .25s, height .25s, background .25s; }
+  .cursor-ring.big { width:80px; height:80px; background:#ffffff14; }
+
+  /* loader */
+  .loader { position:fixed; inset:0; background:var(--accent); z-index:1000; display:flex; align-items:flex-end;
+    justify-content:space-between; padding:40px; color:#0B0B0C; }
+  .loader .count { font-size:16vw; font-weight:500; line-height:.8; }
+  .loader .tag { font-size:14px; letter-spacing:.2em; text-transform:uppercase; }
+
+  nav { position:fixed; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center;
+    padding:24px 40px; z-index:50; mix-blend-mode:difference; }
+  nav .logo { font-weight:600; font-size:18px; } nav .logo span { color:var(--accent); }
+  nav ul { display:flex; gap:28px; list-style:none; font-size:14px; }
+  nav ul a { opacity:.75; } nav ul a:hover { opacity:1; }
+
+  section { position:relative; padding:140px 40px; }
+  .eyebrow { font-size:12px; letter-spacing:.22em; text-transform:uppercase; color:var(--mute); margin-bottom:22px; }
+  h2 { font-size:clamp(40px, 6vw, 88px); font-weight:500; line-height:1; letter-spacing:-.02em; }
+
+  /* hero */
+  .hero { min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding-top:120px; overflow:hidden; }
+  #net { position:absolute; inset:0; width:100%; height:100%; opacity:.9; }
+  .hero-inner { position:relative; z-index:2; pointer-events:none; }
+  .hi { font-size:18px; color:var(--mute); margin-bottom:10px; overflow:hidden; }
+  .hero h1 { font-size:clamp(70px, 15vw, 240px); font-weight:500; letter-spacing:-.05em; line-height:.9; }
+  .split { display:inline-block; overflow:hidden; vertical-align:bottom; padding-right:.06em; margin-right:-.06em; }
+  .split > span { display:inline-block; transform:translateY(110%); }
+  .hero p.lead { max-width:560px; font-size:20px; line-height:1.5; color:#CFCBC5; margin-top:28px; }
+  .hero .row { display:flex; gap:14px; margin-top:36px; pointer-events:auto; }
+  .btn { display:inline-flex; align-items:center; gap:10px; padding:16px 26px; border-radius:40px; font-size:15px;
+    border:1px solid #ffffff33; position:relative; overflow:hidden; }
+  .btn.fill { background:var(--accent); color:#0B0B0C; border-color:var(--accent); font-weight:500; }
+  .scroll-hint { position:absolute; bottom:34px; left:40px; font-size:12px; color:var(--mute); letter-spacing:.2em; z-index:2; }
+
+  /* marquee */
+  .marquee { border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:26px 0; overflow:hidden; white-space:nowrap; }
+  .marquee .track { display:inline-block; font-size:42px; font-weight:500; }
+  .marquee .track span { margin:0 34px; } .marquee .track i { color:var(--accent); font-style:normal; }
+
+  /* flow (pinned, horizontal) */
+  .flow { padding:0; height:100vh; overflow:hidden; }
+  .flow-head { position:absolute; top:90px; left:40px; z-index:2; }
+  .flow-track { display:flex; gap:28px; height:100vh; align-items:flex-end; padding:0 40px 50px 46vw; width:max-content; }
+  .step { width:420px; height:380px; border:1px solid var(--line); border-radius:22px; padding:34px; display:flex;
+    flex-direction:column; justify-content:space-between; background:linear-gradient(160deg,#151517,#0E0E0F); }
+  .step .num { font-size:14px; color:var(--accent); }
+  .step h3 { font-size:34px; font-weight:500; letter-spacing:-.01em; margin:14px 0 12px; }
+  .step p { color:#BDB9B3; line-height:1.55; font-size:15px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font-size:12px; padding:6px 12px; border-radius:20px; border:1px solid #ffffff22; color:#DCD8D2; }
+
+  /* modes */
+  .modes-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; margin-top:60px; }
+  .mode { border:1px solid var(--line); border-radius:20px; padding:28px; min-height:300px; display:flex; flex-direction:column;
+    justify-content:space-between; transition:background .3s, transform .3s; }
+  .mode:hover { background:#151517; transform:translateY(-6px); }
+  .mode .tag { font-size:12px; color:var(--mute); }
+  .mode h3 { font-size:30px; font-weight:500; margin:8px 0 14px; }
+  .mode p { color:#BDB9B3; font-size:14px; line-height:1.55; }
+  .mode svg { width:100%; height:70px; }
+  .mode.best { border-color:var(--accent); }
+  .mode.best .tag { color:var(--accent); }
+
+  /* stats */
+  .stats { display:grid; grid-template-columns:repeat(4, 1fr); border-top:1px solid var(--line); margin-top:60px; }
+  .stat { padding:40px 20px 0 0; }
+  .stat .v { font-size:clamp(48px, 7vw, 110px); font-weight:500; letter-spacing:-.04em; }
+  .stat .v small { font-size:.35em; color:var(--accent); margin-left:4px; }
+  .stat .l { color:var(--mute); font-size:14px; margin-top:6px; }
+
+  /* big statement */
+  .statement h2 { font-size:clamp(36px, 5.2vw, 78px); line-height:1.08; max-width:1200px; }
+  .statement .w { opacity:.15; display:inline-block; margin-right:.25em; }
+
+  /* team */
+  .team-list { margin-top:50px; border-top:1px solid var(--line); }
+  .member { display:grid; grid-template-columns:80px 1fr 1fr; padding:30px 0; border-bottom:1px solid var(--line);
+    align-items:center; font-size:clamp(22px, 2.6vw, 38px); position:relative; overflow:hidden; }
+  .member::before { content:''; position:absolute; inset:0; background:var(--accent); transform:translateY(101%);
+    transition:transform .45s cubic-bezier(.7,0,.2,1); z-index:0; }
+  .member:hover::before { transform:translateY(0); }
+  .member:hover { color:#0B0B0C; } .member:hover .r { color:#0B0B0C; }
+  .member > * { position:relative; z-index:1; }
+  .member .n { font-size:14px; color:var(--mute); } .member .r { font-size:16px; color:var(--mute); text-align:right; }
+
+  /* cta */
+  .cta { min-height:90vh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+  .cta h2 { font-size:clamp(60px, 11vw, 180px); }
+  .magnet { margin-top:50px; width:180px; height:180px; border-radius:50%; background:var(--accent); color:#0B0B0C;
+    display:flex; align-items:center; justify-content:center; font-weight:500; font-size:16px; }
+  footer { padding:30px 40px; display:flex; justify-content:space-between; color:var(--mute); font-size:13px; border-top:1px solid var(--line); }
+
+  @media (max-width: 900px) {
+    body { cursor:auto; } .cursor, .cursor-ring { display:none; }
+    nav ul { display:none; } section { padding:100px 22px; }
+    .modes-grid, .stats { grid-template-columns:1fr 1fr; }
+    .step { width:300px; height:400px; } .flow-track { padding-left:22px; }
+    .member { grid-template-columns:40px 1fr; } .member .r { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="cursor"></div><div class="cursor-ring"></div>
+
+<div class="loader"><div class="count">0</div><div class="tag">TeamFlow · loading agents</div></div>
+
+<nav>
+  <div class="logo">Team<span>Flow</span></div>
+  <ul><li><a href="#flow">How it works</a></li><li><a href="#modes">Designs</a></li>
+      <li><a href="#numbers">Results</a></li><li><a href="#team">Team</a></li></ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas id="net"></canvas>
+  <div class="hero-inner">
+    <div class="hi"><span class="split"><span>Hi! We're the team behind</span></span></div>
+    <h1 class="split-letters">TeamFlow</h1>
+    <p class="lead fade">Five AI specialists check the order, shipping, policy, stock and payment. A reviewer decides. A verifier double-checks. <span class="serif">A human always signs off.</span></p>
+    <div class="row fade">
+      <a class="btn fill hover-big" href="http://localhost:8501" target="_blank">Open live demo →</a>
+      <a class="btn hover-big" href="https://github.com/cipher-544/teamflow" target="_blank">GitHub</a>
+    </div>
+  </div>
+  <div class="scroll-hint">SCROLL ↓</div>
+</section>
+
+<div class="marquee"><div class="track">
+  <span>Order Analyst</span><i>✷</i><span>Shipping Analyst</span><i>✷</i><span>Policy Checker</span><i>✷</i>
+  <span>Inventory Checker</span><i>✷</i><span>Payment Checker</span><i>✷</i><span>Resolution Reviewer</span><i>✷</i><span>Verifier</span><i>✷</i>
+  <span>Order Analyst</span><i>✷</i><span>Shipping Analyst</span><i>✷</i><span>Policy Checker</span><i>✷</i>
+  <span>Inventory Checker</span><i>✷</i><span>Payment Checker</span><i>✷</i><span>Resolution Reviewer</span><i>✷</i><span>Verifier</span><i>✷</i>
+</div></div>
+
+<!-- FLOW (pinned horizontal scroll) -->
+<section class="flow" id="flow">
+  <div class="flow-head"><div class="eyebrow">How a case flows</div><h2>From complaint<br/><span class="serif">to decision</span></h2></div>
+  <div class="flow-track">
+    <div class="step"><div><div class="num">01</div><h3>Complaint comes in</h3>
+      <p>A customer writes in, with or without an order ID. The case enters a shared state that every agent reads and writes.</p></div>
+      <div class="chips"><span class="chip">case_id</span><span class="chip">order_id</span><span class="chip">complaint</span></div></div>
+    <div class="step"><div><div class="num">02</div><h3>Specialists investigate</h3>
+      <p>Each agent calls its own tool and reports a finding, a status and a confidence. Missing data is flagged, never guessed.</p></div>
+      <div class="chips"><span class="chip">get_order</span><span class="chip">get_shipment_status</span><span class="chip">check_return_policy</span><span class="chip">check_inventory</span><span class="chip">get_payment_record</span></div></div>
+    <div class="step"><div><div class="num">03</div><h3>Reviewer decides</h3>
+      <p>The resolution reviewer weighs every finding and recommends refund, replace, ship the missing item, reject, ask for info or escalate.</p></div>
+      <div class="chips"><span class="chip">refund</span><span class="chip">replace</span><span class="chip">escalate</span><span class="chip">reject</span></div></div>
+    <div class="step"><div><div class="num">04</div><h3>Verifier checks</h3>
+      <p>A rule-based verifier rejects anything unsupported. The reviewer must change its answer on retry, with a hard cap on loops.</p></div>
+      <div class="chips"><span class="chip">retry must change</span><span class="chip">money guard</span><span class="chip">loop cap 15</span></div></div>
+    <div class="step"><div><div class="num">05</div><h3>Human approves</h3>
+      <p>Nothing reaches the customer until a person approves. Every run is logged with its inputs, tool calls and final state.</p></div>
+      <div class="chips"><span class="chip">human in the loop</span><span class="chip">logs/runs.jsonl</span></div></div>
+  </div>
+</section>
+
+<!-- STATEMENT -->
+<section class="statement"><h2 id="statement">Agents that check each other's work, so a support team only has to read one clear answer and press approve.</h2></section>
+
+<!-- MODES -->
+<section id="modes">
+  <div class="eyebrow">Four designs, same cases</div>
+  <h2>Which way of <span class="serif">teaming up</span><br/>works best?</h2>
+  <div class="modes-grid">
+    <div class="mode reveal"><div><div class="tag">01 · baseline</div><h3>Single</h3><p>One agent does everything with every tool. Simple, but it has to hold the whole case in its head.</p></div>
+      <svg viewBox="0 0 200 70"><circle cx="100" cy="35" r="14" fill="#FF7A1A"/></svg></div>
+    <div class="mode reveal"><div><div class="tag">02 · relay</div><h3>Sequential</h3><p>Specialists pass the case down a line, each adding a finding. Clear, but slow and one slip carries on.</p></div>
+      <svg viewBox="0 0 200 70"><g fill="#F4F2EE"><circle cx="20" cy="35" r="8"/><circle cx="70" cy="35" r="8"/><circle cx="120" cy="35" r="8"/><circle cx="170" cy="35" r="8"/></g><path d="M28 35h34M78 35h34M128 35h34" stroke="#555" stroke-width="2"/></svg></div>
+    <div class="mode reveal"><div><div class="tag">03 · fan out</div><h3>Parallel</h3><p>All specialists work at once, then the reviewer merges. Fast, but nobody sees what the others found.</p></div>
+      <svg viewBox="0 0 200 70"><g stroke="#555" stroke-width="2"><path d="M30 35L150 8M30 35L150 27M30 35L150 45M30 35L150 63"/></g><g fill="#F4F2EE"><circle cx="30" cy="35" r="8"/><circle cx="155" cy="8" r="6"/><circle cx="155" cy="27" r="6"/><circle cx="155" cy="45" r="6"/><circle cx="155" cy="63" r="6"/></g></svg></div>
+    <div class="mode reveal best"><div><div class="tag">04 · our pick</div><h3>Hybrid</h3><p>Parallel specialists plus a reviewer and verifier loop. Fast like parallel, careful like a second opinion.</p></div>
+      <svg viewBox="0 0 200 70"><g stroke="#FF7A1A" stroke-width="2" fill="none"><path d="M20 35L80 12M20 35L80 35M20 35L80 58M86 12L140 35M86 35L140 35M86 58L140 35"/><path d="M150 35c20-28 40 0 30 10"/></g><g fill="#FF7A1A"><circle cx="20" cy="35" r="7"/><circle cx="83" cy="12" r="5"/><circle cx="83" cy="35" r="5"/><circle cx="83" cy="58" r="5"/><circle cx="145" cy="35" r="9"/></g></svg></div>
+  </div>
+</section>
+
+<!-- NUMBERS -->
+<section id="numbers">
+  <div class="eyebrow">Results</div>
+  <h2>The <span class="serif">numbers</span></h2>
+  <div class="stats" id="stats"></div>
+</section>
+
+<!-- TEAM -->
+<section id="team">
+  <div class="eyebrow">Who built it</div>
+  <h2>The <span class="serif">team</span></h2>
+  <div class="team-list" id="team-list"></div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="eyebrow">See it resolve a case</div>
+  <h2>Try the <span class="serif">demo</span></h2>
+  <a class="magnet hover-big" href="http://localhost:8501" target="_blank">Open demo →</a>
+</section>
+
+<footer><span>TeamFlow · MNNIT Allahabad</span><span>Built with LangGraph, Groq and Streamlit</span></footer>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script>
+if (!window.gsap) { document.querySelector(".loader").remove(); }
+/* ======== EDIT THESE ======== */
+const STATS = [            // pilot accuracy shown; 25-case run was limited by the free API quota
+  { v: 100, unit: "%", l: "Hybrid accuracy (pilot, 10 cases)" },
+  { v: 25,  unit: "",  l: "Test cases in the benchmark" },
+  { v: 4,   unit: "",  l: "Designs compared" },
+  { v: 0,   unit: "",  l: "Crashes across 100 benchmark runs" },
+];
+const TEAM = [
+  { n: "01", name: "Devansh Agarwal", role: "Orchestration, benchmark, UI" },
+  { n: "02", name: "Nabh Shivhare",   role: "Tools and data" },
+  { n: "03", name: "Chaitanya Dive",  role: "LLM agents" },
+];
+/* ============================ */
+
+document.getElementById("stats").innerHTML = STATS.map(s =>
+  `<div class="stat reveal"><div class="v"><span class="count" data-to="${s.v}">0</span><small>${s.unit}</small></div><div class="l">${s.l}</div></div>`).join("");
+document.getElementById("team-list").innerHTML = TEAM.map(t =>
+  `<div class="member reveal hover-big"><span class="n">${t.n}</span><span>${t.name}</span><span class="r">${t.role}</span></div>`).join("");
+
+/* split hero title into letters, statement into words */
+document.querySelectorAll(".split-letters").forEach(el => {
+  el.innerHTML = [...el.textContent].map(c => `<span class="split"><span>${c}</span></span>`).join("");
+});
+const st = document.getElementById("statement");
+st.innerHTML = st.textContent.split(" ").map(w => `<span class="w">${w}</span>`).join("");
+
+gsap.registerPlugin(ScrollTrigger);
+
+/* smooth scroll */
+const lenis = new Lenis({ duration: 1.2, smoothWheel: true });
+lenis.on("scroll", ScrollTrigger.update);
+gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0);
+document.querySelectorAll('nav a[href^="#"]').forEach(a => a.addEventListener("click", e => {
+  e.preventDefault(); lenis.scrollTo(a.getAttribute("href"));
+}));
+
+/* loader -> hero intro */
+const counter = { v: 0 };
+gsap.set(".fade", { opacity: 0, y: 30 });
+gsap.timeline()
+  .to(counter, { v: 100, duration: 1.4, ease: "power2.inOut",
+                 onUpdate: () => document.querySelector(".loader .count").textContent = Math.round(counter.v) })
+  .to(".loader", { yPercent: -100, duration: .9, ease: "power4.inOut" })
+  .to(".hi .split > span", { y: 0, duration: .8, ease: "power4.out" }, "-=.3")
+  .to(".hero h1 .split > span", { y: 0, duration: 1, stagger: .05, ease: "power4.out" }, "-=.6")
+  .to(".fade", { opacity: 1, y: 0, duration: .8, stagger: .15, ease: "power3.out" }, "-=.5");
+
+/* hero title drifts as you scroll away */
+gsap.to(".hero-inner", { yPercent: -25, opacity: .2, ease: "none",
+  scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
+
+/* marquee */
+gsap.to(".marquee .track", { xPercent: -50, duration: 28, ease: "none", repeat: -1 });
+
+/* pinned horizontal flow */
+const track = document.querySelector(".flow-track");
+gsap.to(track, { x: () => -(track.scrollWidth - innerWidth), ease: "none",
+  scrollTrigger: { trigger: ".flow", start: "top top", end: () => "+=" + (track.scrollWidth - innerWidth),
+                   pin: true, scrub: 1, invalidateOnRefresh: true } });
+
+/* statement: words light up while scrolling */
+gsap.to("#statement .w", { opacity: 1, stagger: .1, ease: "none",
+  scrollTrigger: { trigger: ".statement", start: "top 75%", end: "bottom 60%", scrub: true } });
+
+/* generic reveal */
+gsap.utils.toArray(".reveal").forEach((el, i) => {
+  gsap.from(el, { y: 60, opacity: 0, duration: .9, ease: "power3.out", delay: (i % 4) * .08,
+    scrollTrigger: { trigger: el, start: "top 88%" } });
+});
+gsap.utils.toArray("h2").forEach(h => gsap.from(h, { y: 50, opacity: 0, duration: 1, ease: "power3.out",
+  scrollTrigger: { trigger: h, start: "top 90%" } }));
+
+/* number counters */
+document.querySelectorAll(".count").forEach(el => {
+  const o = { v: 0 };
+  gsap.to(o, { v: +el.dataset.to, duration: 1.8, ease: "power2.out",
+    scrollTrigger: { trigger: el, start: "top 90%" }, onUpdate: () => el.textContent = Math.round(o.v) });
+});
+
+/* custom cursor */
+const dot = document.querySelector(".cursor"), ring = document.querySelector(".cursor-ring");
+const qx = gsap.quickTo(ring, "x", { duration: .45, ease: "power3" }), qy = gsap.quickTo(ring, "y", { duration: .45, ease: "power3" });
+addEventListener("mousemove", e => { dot.style.opacity = ring.style.opacity = 1; gsap.set(dot, { x: e.clientX, y: e.clientY }); qx(e.clientX); qy(e.clientY); });
+document.querySelectorAll(".hover-big, a, .mode").forEach(el => {
+  el.addEventListener("mouseenter", () => ring.classList.add("big"));
+  el.addEventListener("mouseleave", () => ring.classList.remove("big"));
+});
+
+/* magnetic button */
+const mag = document.querySelector(".magnet");
+mag.addEventListener("mousemove", e => {
+  const r = mag.getBoundingClientRect();
+  gsap.to(mag, { x: (e.clientX - r.left - r.width / 2) * .4, y: (e.clientY - r.top - r.height / 2) * .4, duration: .4 });
+});
+mag.addEventListener("mouseleave", () => gsap.to(mag, { x: 0, y: 0, duration: .6, ease: "elastic.out(1,.4)" }));
+
+/* hero canvas: agents as nodes, messages as moving pulses */
+const cv = document.getElementById("net"), cx = cv.getContext("2d");
+const names = ["Order", "Shipping", "Policy", "Inventory", "Payment", "Reviewer", "Verifier"];
+let W, H, nodes = [], pulses = [], mouse = { x: -999, y: -999 };
+function size() {
+  const d = devicePixelRatio || 1; W = cv.offsetWidth; H = cv.offsetHeight;
+  cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+  const cxp = W * .8, cyp = H * .52, R = Math.min(W, H) * .25;
+  nodes = names.map((n, i) => {
+    const a = i / names.length * Math.PI * 2 - Math.PI / 2;
+    return { n, bx: cxp + Math.cos(a) * R, by: cyp + Math.sin(a) * R, x: 0, y: 0, ph: Math.random() * 6 };
+  });
+}
+size(); addEventListener("resize", size);
+cv.addEventListener("mousemove", e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
+setInterval(() => {
+  const a = Math.floor(Math.random() * 5), b = 5 + Math.floor(Math.random() * 2);
+  pulses.push({ a, b, t: 0 });
+}, 420);
+(function draw(time) {
+  cx.clearRect(0, 0, W, H);
+  nodes.forEach(p => {
+    p.x = p.bx + Math.sin(time / 1400 + p.ph) * 10; p.y = p.by + Math.cos(time / 1700 + p.ph) * 10;
+    const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
+    if (d < 140) { p.x += dx / d * (140 - d) * .25; p.y += dy / d * (140 - d) * .25; }
+  });
+  cx.lineWidth = 1;
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    cx.strokeStyle = "rgba(255,255,255,0.07)"; cx.beginPath();
+    cx.moveTo(nodes[i].x, nodes[i].y); cx.lineTo(nodes[j].x, nodes[j].y); cx.stroke();
+  }
+  pulses = pulses.filter(p => p.t <= 1);
+  pulses.forEach(p => {
+    p.t += .012; const A = nodes[p.a], B = nodes[p.b];
+    const x = A.x + (B.x - A.x) * p.t, y = A.y + (B.y - A.y) * p.t;
+    cx.fillStyle = "#FF7A1A"; cx.shadowColor = "#FF7A1A"; cx.shadowBlur = 12;
+    cx.beginPath(); cx.arc(x, y, 2.6, 0, 7); cx.fill(); cx.shadowBlur = 0;
+  });
+  nodes.forEach((p, i) => {
+    const big = i >= 5;
+    cx.fillStyle = big ? "#FF7A1A" : "#F4F2EE";
+    cx.beginPath(); cx.arc(p.x, p.y, big ? 9 : 6, 0, 7); cx.fill();
+    cx.fillStyle = "rgba(244,242,238,0.55)"; cx.font = "12px Inter"; cx.textAlign = "center";
+    cx.fillText(p.n, p.x, p.y + (big ? 28 : 24));
+  });
+  requestAnimationFrame(draw);
+})(0);
+</script>
+</body>
+</html>
